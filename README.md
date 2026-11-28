@@ -1,33 +1,54 @@
 # Job Scout
 
-A personal job search board for full-time and contract opportunities. This first development milestone supports an agent-assisted manual search, dated employer-source observations, and a local HTML board. The agent supplies web search. The CLI stores evidence and decisions.
+Job Scout helps you find recent full-time or contract openings, check whether they’re still open, and track the ones you want to pursue. You can set it up and use it by talking to **Codex** or **Claude Code**.
 
-## Start
+## Start Job Scout
 
-1. Download the ZIP from GitHub and extract it (or clone this repo).
-2. Open the extracted folder containing this README in Claude Code or Codex.
-3. Type **Start Job Scout** in the agent chat.
+1. **[Download Job Scout](https://github.com/leewinbush/job-scout/archive/refs/heads/main.zip)** and unzip it.
+2. **Open the extracted folder in your agent.** In Codex, select the folder containing this README as your project. If you use Claude Code in a terminal, launch Claude Code from that folder. Sign in to your chosen agent if prompted.
+3. **Type this in the agent chat:**
 
-Claude Code also has the project skill `/job-scout-init`. In Codex, invoke `$job-scout-init` or use the plain-language prompt. With another coding agent, say **Read AGENTS.md and start Job Scout**. The agent asks about your target jobs and constraints, confirms your settings, and saves your private profile. The same prompt resumes setup or recognizes an existing profile.
+   > Start Job Scout
 
-Python 3.10+ is required. For terminal-only setup use `python -m job_engine onboard`. The default private workspace is .job-scout in your home folder. To use another folder, put --workspace PATH before the command on every invocation. The board and profile can contain personal data.
+The agent will ask what roles you want, whether you’re looking for full-time or contract work, and what would rule out a job. An answer like “Remote supply chain analyst roles in the US, full-time or contract” is enough to get started. You can share a résumé to help fill in your background or skip it. The agent summarizes your choices for you to confirm.
 
-## Review a job
+Job Scout uses Python 3.10 or newer behind the scenes. If the agent finds it’s missing, install it and type **Start Job Scout** again. The same prompt picks up saved progress if you stop midway.
 
-After checking a posting, record its canonical URL, company, title, current status and actual check date. Include the original posting date when supported by employer evidence. Example with fictional data:
+## Run your first search
 
-    python -m job_engine observe --url https://example.org/jobs/123 --company Example --title Analyst --live open --checked 2026-11-28 --posted 2026-11-26
-    python -m job_engine board
+Once setup is complete, tell your agent:
 
-Open the printed HTML path. Regenerate the board for an up-to-date view. Dates use the local calendar. Only open jobs checked today with a known original date enter recommendations. Days 0–3 are Fresh and days 4–7 are eligible by default. Onboarding controls both limits. A later posting date observed at the same URL preserves the earliest known date.
+> Run my first job search and show me the board. Tell me which sources you checked.
 
-Record a decision and regenerate the board:
+The agent uses its available web search to find roles, checks employer postings, and gives you a local HTML board. By default, jobs posted **0–3 days ago** get a **Fresh** badge. Jobs **4–7 days old** can still appear. Both windows are adjustable during setup. Recommendations require an open posting checked today and an employer-supported original posting date.
 
-    python -m job_engine decide https://example.org/jobs/123 Applied
-    python -m job_engine board
+Keep using the chat to manage the board. For example: “Mark the analyst role at Example Company as Applied and refresh my board.” Job Scout keeps your decision when it sees the same posting again. Your saved profile and board live in the hidden `.job-scout` folder in your home directory.
 
-Decisions include Review, Ready, Pass and Applied. Previously tracked jobs remain available as they age. This milestone identifies jobs by canonical URL. Always reuse the employer URL without tracking parameters.
+Searches currently run when you ask. Scheduled sweeps and email delivery are planned. The chat setup has been tested end to end in Codex on macOS. Claude Code and Windows still need end-to-end verification.
 
-## Development status
+<details>
+<summary><strong>Optional: run Job Scout yourself from a terminal</strong></summary>
 
-Run the tests with python -m unittest discover -s tests. Planned milestones include automated discovery, requisition-ID matching, secure provider integration, scheduled sweeps, delivery, résumé preparation, and mailbox reconciliation. Windows and both harnesses require end-to-end pilot testing.
+From the extracted folder, run the interactive setup:
+
+```sh
+python -m job_engine onboard
+```
+
+After checking an employer posting yourself, record its canonical URL, status and check date. Supply the original posting date when you can verify it. Replace the fictional values below with your own:
+
+```sh
+python -m job_engine observe --url https://example.org/jobs/123 --company Example --title Analyst --live open --checked 2026-11-28 --posted 2026-11-26
+python -m job_engine board
+```
+
+Open the HTML path printed by the board command. To record a decision and refresh the board:
+
+```sh
+python -m job_engine decide https://example.org/jobs/123 Applied
+python -m job_engine board
+```
+
+Decisions are `Review`, `Ready`, `Pass`, and `Applied`. Use the same canonical employer URL on each check. To choose a different private workspace, add `--workspace PATH` before the subcommand each time. Use `python3` on macOS or `py -3` on Windows if that’s your Python launcher.
+
+</details>
