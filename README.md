@@ -4,11 +4,13 @@ A personal job search board for full-time and contract opportunities. This first
 
 ## Start
 
-Use Python 3.10 or newer. Open this checkout in Codex or Claude Code. Ask it to read AGENTS.md and guide your first search. From the checkout, run:
+1. Download the ZIP from GitHub and extract it (or clone this repo).
+2. Open the extracted folder containing this README in Claude Code or Codex.
+3. Type **Start Job Scout** in the agent chat.
 
-    python -m job_engine onboard
+Claude Code also has the project skill `/job-scout-init`. In Codex, invoke `$job-scout-init` or use the plain-language prompt. With another coding agent, say **Read AGENTS.md and start Job Scout**. The agent asks about your target jobs and constraints, confirms your settings, and saves your private profile. The same prompt resumes setup or recognizes an existing profile.
 
-Use python3 on macOS or py -3 on Windows if needed. The default private workspace is .job-scout in your home folder. To use another folder, put --workspace PATH before the command on every invocation. The board and profile can contain personal data.
+Python 3.10+ is required. For terminal-only setup use `python -m job_engine onboard`. The default private workspace is .job-scout in your home folder. To use another folder, put --workspace PATH before the command on every invocation. The board and profile can contain personal data.
 
 ## Review a job
 

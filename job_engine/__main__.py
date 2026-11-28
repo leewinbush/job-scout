@@ -1,11 +1,12 @@
 import argparse
 import json
+import sys
 from contextlib import closing
 from datetime import date
 from pathlib import Path
 
 from .board import DECISIONS, connect, record, render
-from .onboarding import onboarding
+from .onboarding import NextQuestion, onboarding
 
 
 def main(argv=None):
@@ -13,6 +14,9 @@ def main(argv=None):
     parser.add_argument("--workspace", type=Path, default=Path.home() / ".job-scout")
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("onboard")
+    init = commands.add_parser("init", help="Start or resume setup inside your agent")
+    init.add_argument("--answers", action="store_true", help="Read a JSON object from stdin")
+    init.add_argument("--accept-defaults", action="store_true")
     observe = commands.add_parser("observe", help="Record a dated employer-source check")
     for field in ("url", "title", "company"):
         observe.add_argument("--" + field, required=True)
@@ -26,10 +30,22 @@ def main(argv=None):
     args = parser.parse_args(argv)
     workspace = args.workspace.expanduser().resolve()
     source = Path(__file__).resolve().parent.parent
-    if (source / ".git").exists() and (workspace == source or source in workspace.parents):
+    if (source / "pyproject.toml").exists() and (workspace == source or source in workspace.parents):
         parser.error("Choose a private workspace outside the source checkout.")
     workspace.mkdir(parents=True, exist_ok=True)
     profile = workspace / "profile.json"
+    if args.command == "init":
+        try:
+            answers = json.load(sys.stdin) if args.answers else {}
+            if not isinstance(answers, dict) or not all(isinstance(v, str) for v in answers.values()):
+                raise ValueError("Use a JSON object of text answers.")
+            onboarding(profile, answers=answers, accept_defaults=args.accept_defaults, output_fn=lambda _: None)
+            print(json.dumps({"status": "complete", "profile": str(profile)}))
+        except NextQuestion as question:
+            print(json.dumps({"status": "in_progress", **question.question}))
+        except ValueError as error:
+            parser.error(str(error))
+        return
     if args.command == "onboard":
         try:
             onboarding(profile)

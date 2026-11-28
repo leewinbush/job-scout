@@ -96,6 +96,8 @@ def _list(value: str) -> list[str]:
 
 
 def _employment(value: str) -> list[str]:
+    if value.lower() == "both":
+        return ["full_time", "contract"]
     names = {
         "fulltime": "full_time", "full-time": "full_time", "full_time": "full_time",
         "ft": "full_time", "contract": "contract", "contracting": "contract",
@@ -121,11 +123,18 @@ def _days(value: str, *, maximum: int = 365) -> int:
     return number
 
 
+class NextQuestion(Exception):
+    def __init__(self, field, prompt, default):
+        self.question = dict(field=field, prompt=prompt, default=default)
+
+
 def onboarding(
     profile_path: Path,
     *,
     input_fn: InputFn = input,
     output_fn: OutputFn = print,
+    answers: dict[str, str] | None = None,
+    accept_defaults: bool = False,
 ) -> dict[str, Any]:
     """Prompt for preferences and save progress after each answer.
 
@@ -140,6 +149,8 @@ def onboarding(
             _days(str(profile.get(key, default)))
         except ValueError as exc:
             raise ValueError(f"Existing {key} is invalid: {exc}") from exc
+    if answers is not None and profile.get("onboarding_complete"):
+        return profile
     if profile.get("onboarding_complete"):
         profile["onboarding_complete"] = False
         _save(profile_path, profile)
@@ -158,22 +169,40 @@ def onboarding(
         current = _get(profile, section, key, default)
         while True:
             shown = formatter(current)
-            raw = input_fn(f"{label} [{shown}]: ").strip()
+            field = f"{section}.{key}" if section else key
+            if answers is None:
+                raw = input_fn(f"{label} [{shown}]: ").strip()
+            elif field in answers:
+                raw = answers[field].strip()
+            elif key in (profile.get(section, {}) if section else profile):
+                return current
+            elif accept_defaults and (current or not required):
+                raw = ""
+            else:
+                raise NextQuestion(field, label, current)
             if not raw:
                 if required and not current:
+                    if answers is not None:
+                        raise ValueError("This answer is required.")
                     output_fn("This answer is required.")
                     continue
                 value = current
             else:
                 if _contains_secret(raw):
+                    if answers is not None:
+                        raise ValueError("Credentials cannot be stored here.")
                     output_fn("Credential-like text is not stored. Enter a preference or local file path instead.")
                     continue
                 try:
                     value = parser(raw)
                 except ValueError as exc:
+                    if answers is not None:
+                        raise
                     output_fn(str(exc))
                     continue
                 if required and not value:
+                    if answers is not None:
+                        raise ValueError("This answer is required.")
                     output_fn("This answer is required.")
                     continue
             _put(profile, section, key, value)
